@@ -43,3 +43,4 @@ adp_check\main.o: ../Core/Inc/usart.h
 adp_check\main.o: ../Core/Inc/gpio.h
 adp_check\main.o: ..\app\hw_uart.h
 adp_check\main.o: ..\app\app.h
+adp_check\main.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h

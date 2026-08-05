@@ -27,6 +27,7 @@
 /* USER CODE BEGIN Includes */
 #include "hw_uart.h"
 #include "app.h"
+#include "stdio.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -100,7 +101,7 @@ int main(void)
   /* USER CODE BEGIN 2 */
   app_init();
   
-
+  printf("main init ok\r\n");
   /* USER CODE END 2 */
 
   /* Infinite loop */

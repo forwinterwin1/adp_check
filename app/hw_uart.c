@@ -26,87 +26,62 @@ void HW_UART_Init(void)
 {
     printf("HW_UART_Init OK\r\n");
 
-    // HAL_UART_Receive_IT(&huart1, ( uint8_t *)&rx1_buf[0], 1);
+    /* 启动第一次接收中断 */
+    HAL_UART_Receive_IT(&huart1, &rx1_buf[0], 1);
+
     /* 使能 UART 空闲中断 */
     __HAL_UART_ENABLE_IT(&huart1, UART_IT_IDLE);
     HAL_NVIC_SetPriority(USART1_IRQn, 0, 0);
     HAL_NVIC_EnableIRQ(USART1_IRQn);
 }
 
+
 /* ========== 接收完成回调 ========== */
- void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
- {
-     if (huart->Instance == USART1)
-     { 
-         if (__HAL_UART_GET_FLAG(&huart1, UART_FLAG_RXNE))//
-         {
-             /* 防止溢出 */
-             if (rx1_index < HW_UART_RX_BUF_SIZE - 1)rx1_index++;
-             else           rx1_index = 0;
- 
-             /* 继续接收下一个字节 */
-             HAL_UART_Receive_IT(&huart1, &rx1_buf[rx1_index], 1);
-         }
-    //     /* 空闲中断处理 */
-    //     if (__HAL_UART_GET_FLAG(&huart1, UART_FLAG_IDLE))
-    //    {
-    //         __HAL_UART_CLEAR_IDLEFLAG(&huart1); // 清除空闲中断标志
-    //         rx1_flag = 1;// 接收标志位
-    //     }
-     }
- }
-/**
- * @brief UART接收完成回调函数
- * @param huart UART句柄指针，指向UART_HandleTypeDef结构体变量
- * @note 该函数在UART接收到数据时由HAL库自动调用
- */
-//void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
-//{
-    // 判断是否为USART1的接收中断
-//    if (huart->Instance == USART1)
-//   { 
-       /* 防止溢出 */
-//      if (rx1_index < HW_UART_RX_BUF_SIZE - 1) rx1_index++;
-//       else rx1_index = 0;
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    if (huart->Instance == USART1)
+    {
+        /* 防止缓冲区溢出 */
+        if (rx1_index < HW_UART_RX_BUF_SIZE - 1)
+        {
+            rx1_index++;
+        }
+        else
+        {
+            rx1_index = 0; // 或者选择停止接收，视需求而定
+        }
 
-        /* 继续接收下一个字节 */
-//        HAL_UART_Receive_IT(&huart1, &rx1_buf[rx1_index], 1);
-//    }
-//}
-
-
-            
-//        }
-        /* 空闲中断处理 */
-//        if (__HAL_UART_GET_FLAG(&huart1, UART_FLAG_IDLE))
-//        {
-//            __HAL_UART_CLEAR_IDLEFLAG(&huart1); // 清除空闲中断标志
-//            rx1_flag = 1;// 接收标志位
-//        }
-//    }
-//}
+        /* 继续接收下一个字节，保持中断开启 */
+        HAL_UART_Receive_IT(&huart1, &rx1_buf[rx1_index], 1);
+    }
+}
 /* ========== 错误回调（处理空闲中断） ========== */
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 {
     if (huart->Instance == USART1)
     {
+        /* 检测到空闲中断 */
         if (__HAL_UART_GET_FLAG(&huart1, UART_FLAG_IDLE) != RESET)
         {
             __HAL_UART_CLEAR_IDLEFLAG(&huart1); // 清除空闲中断标志
             
-            /* 停止当前接收，防止溢出 */
-            HAL_UART_AbortReceive(&huart1);
-            printf("HAL_UART_ErrorCallback\r\n");
-            // rx1_flag = 1; // 接收标志位
+            /* 在缓冲区末尾添加结束符，方便printf打印 */
+            rx1_buf[rx1_index] = '\0';
             
-            /* 重新开启下一轮中断接收 */
-            HAL_UART_Receive_IT(&huart1, (uint8_t *)&rx1_buf, 1);
+            /* 置位标志，通知主循环处理 */
+            rx1_flag = 1; 
+            
+            /* 注意：这里不需要调用 HAL_UART_Receive_IT，
+               因为 RxCpltCallback 已经在持续接收了。
+               如果在这里重启，会导致 rx1_index 归零，数据丢失。 */
         }
     }
 }
+
 /* ========== 主循环中调用：回显一大串 ========== */
 void HW_UART_TEST(void)
 {
+    printf("123456\r\n");
     if (rx1_flag == 1)
     {
         printf("rx1:%s\r\n",rx1_buf);

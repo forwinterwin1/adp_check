@@ -21,8 +21,9 @@ void app_init(void)
 }
 void app_run(void)
 {
+
     HW_UART_TEST();
-    HAL_Delay(1);
+    HAL_Delay(100);
 
 }
 
